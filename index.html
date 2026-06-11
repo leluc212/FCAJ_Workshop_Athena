@@ -1,244 +1,469 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AWS Security Analytics System</title>
-    <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Security Analytics with Athena & AI on AWS</title>
+  <meta name="description"
+    content="Hướng dẫn chi tiết xây dựng hệ thống phân tích bảo mật serverless sử dụng AWS WAF, Kinesis Firehose, Athena và Amazon Bedrock Claude 3 Haiku.">
+  <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
-    <h1>Advanced Analytics with Athena and AI-Powered Serverless Security Analytics System on AWS</h1>
 
-    <h2>I. Giới thiệu tổng quan hệ thống</h2>
-    <p>Hệ thống được xây dựng nhằm phân tích log từ AWS WAF để phát hiện và đánh giá các hành vi tấn công web một cách hiệu quả và tiết kiệm chi phí. Dữ liệu log được lưu trữ trên Amazon S3 dưới dạng raw, sau đó được chuyển đổi sang định dạng tối ưu (Parquet) nhằm giảm chi phí truy vấn bằng Amazon Athena.</p>
-    
-    <p>Hệ thống áp dụng mô hình phân tích hai lớp:</p>
-    <ul>
-        <li>Lớp thứ nhất sử dụng Athena để lọc các request đáng nghi dựa trên rule và thống kê</li>
-        <li>Lớp thứ hai sử dụng Amazon Bedrock để phân tích nâng cao, giúp giảm false positive</li>
-    </ul>
-    
-    <p>Ngoài ra, hệ thống sử dụng cơ chế event-driven và threshold-based AI invocation để đảm bảo chỉ xử lý khi cần thiết, từ đó tối ưu chi phí vận hành.</p>
+  <!-- Floating Actions -->
+  <div class="floating-actions">
+    <button id="back-to-top" class="back-to-top" title="Lên đầu trang" aria-label="Lên đầu trang">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <line x1="12" y1="19" x2="12" y2="5"></line>
+        <polyline points="5 12 12 5 19 12"></polyline>
+      </svg>
+    </button>
+  </div>
 
-    <h2>II. Kiến trúc tổng thể</h2>
-    <p>Hệ thống được thiết kế theo mô hình serverless và chia thành các lớp:</p>
-    <ul>
-        <li>Edge & Security Layer</li>
-        <li>Processing & Cataloging Layer</li>
-        <li>Analysis & Reporting Layer</li>
-        <li>Report & Notification Layer</li>
-    </ul>
-    
-    <p>Kiến trúc hướng đến:</p>
-    <ul>
-        <li>Tối ưu chi phí truy vấn</li>
-        <li>Giảm thiểu xử lý không cần thiết</li>
-        <li>Tăng độ chính xác thông qua AI</li>
-    </ul>
-    
-    <img src="image/Workshop_AWS_Athena.jpg" alt="AWS Architecture Diagram" style="max-width: 100%; height: auto; margin: 20px 0; border: 1px solid #ddd;">
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <span class="hero-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+        </svg>
+        AWS Workshop Outline
+      </span>
+      <h1>Advanced Analytics with Athena and AI-Powered Serverless Security Analytics System on AWS</h1>
+      <p class="hero-description">
+        Thiết kế và xây dựng giải pháp SecOps thông minh dựa trên cơ chế Event-driven. Thu thập, chuẩn hóa log WAF tự
+        động sang Parquet, truy vấn chi phí thấp bằng Athena và phân tích hành vi tấn công bằng trí tuệ nhân tạo Amazon
+        Bedrock (Claude 3 Haiku).
+      </p>
 
-    <h2>III. Edge and Security Layer</h2>
-    <p>Lớp này bao gồm Amazon CloudFront và AWS WAF.</p>
-    <ul>
-        <li>CloudFront tiếp nhận request từ người dùng và phân phối nội dung</li>
-        <li>AWS WAF kiểm tra request dựa trên rule bảo mật (SQLi, XSS, rate limit...)</li>
-        <li>Toàn bộ log từ WAF được ghi lại và lưu trữ để phục vụ phân tích</li>
-    </ul>
+      <div class="dashboard-grid">
+        <div class="dashboard-card">
+          <div class="dashboard-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </div>
+          <div class="dashboard-info">
+            <span class="value">6 - 8 Giờ</span>
+            <span class="label">Thời gian triển khai</span>
+          </div>
+        </div>
 
-    <h2>IV. Processing and Cataloging Layer</h2>
-    
-    <h3>Lưu trữ dữ liệu</h3>
-    <p>Log từ WAF được lưu vào:</p>
-    <ul>
-        <li>S3_rawlog (JSON – dữ liệu gốc)</li>
-    </ul>
-    
-    <h3>Tối ưu dữ liệu</h3>
-    <p>AWS Lambda được kích hoạt bởi S3 event để:</p>
-    <ul>
-        <li>Chuyển đổi JSON → Parquet</li>
-        <li>Partition dữ liệu theo thời gian</li>
-    </ul>
-    <p>Dữ liệu sau đó được lưu vào: S3_parquet</p>
-    
-    <h3>Catalog dữ liệu</h3>
-    <p>AWS Glue Crawler được sử dụng để:</p>
-    <ul>
-        <li>Scan dữ liệu từ S3_parquet</li>
-        <li>Tạo schema trong AWS Glue Data Catalog</li>
-    </ul>
-    <p>Data Catalog đóng vai trò metadata repository giúp Athena truy vấn dữ liệu.</p>
-    
-    <h3>Truy vấn dữ liệu</h3>
-    <p>Amazon Athena:</p>
-    <ul>
-        <li>Truy vấn trực tiếp trên S3_parquet</li>
-        <li>Lọc các request đáng nghi (BLOCK, spike, abnormal pattern)</li>
-    </ul>
+        <div class="dashboard-card">
+          <div class="dashboard-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="1" x2="12" y2="23"></line>
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+          </div>
+          <div class="dashboard-info">
+            <span class="value">3$ - 8$</span>
+            <span class="label">Chi phí thử nghiệm</span>
+          </div>
+        </div>
 
-    <h2>V. Event-driven Query Mechanism</h2>
-    <p>Thay vì sử dụng cơ chế schedule, hệ thống sử dụng:</p>
-    <ul>
-        <li>Trigger từ S3 hoặc logic trong Lambda</li>
-    </ul>
-    <p>Lambda athena-query:</p>
-    <ul>
-        <li>Gửi query đến Athena</li>
-        <li>Lấy kết quả đã filter</li>
-    </ul>
+        <div class="dashboard-card">
+          <div class="dashboard-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+          </div>
+          <div class="dashboard-info">
+            <span class="value">Serverless</span>
+            <span class="label">Mô hình kiến trúc</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <h2>VI. Analysis and Reporting Layer</h2>
-    
-    <h3>Data Preprocessing</h3>
-    <p>AWS Lambda (data-preprocessor):</p>
-    <ul>
-        <li>Chuẩn hóa dữ liệu từ Athena</li>
-        <li>Tổng hợp thông tin (IP, request count, pattern...)</li>
-    </ul>
-    
-    <h3>Threshold-based AI Invocation</h3>
-    <p>Hệ thống áp dụng cơ chế:</p>
-    <ul>
-        <li>Chỉ gọi Amazon Bedrock khi dữ liệu vượt ngưỡng nghi ngờ</li>
-    </ul>
-    
-    <h3>AI Analysis</h3>
-    <p>Amazon Bedrock:</p>
-    <ul>
-        <li>Phân tích hành vi request</li>
-        <li>Phân loại:
-            <ul>
-                <li>True attack</li>
-                <li>False positive</li>
+  <!-- Interactive Architecture Explorer -->
+  <section class="architecture-section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">Mô hình hoạt động</span>
+        <h2>Kiến Trúc Tổng Thể Hệ Thống</h2>
+        <p>Sơ đồ mô tả luồng luân chuyển dữ liệu và phân vùng lưu trữ của hệ thống SecOps.</p>
+      </div>
+
+      <div class="architecture-explorer">
+        <div class="architecture-image-container" style="text-align: center;">
+          <img src="architecture1.jpg" alt="AWS Security Analytics Architecture Diagram"
+            style="max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-sm); display: block; margin: 0 auto;">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Document & Content layout -->
+  <div class="container content-layout">
+    <!-- Sidebar navigation -->
+    <aside class="sidebar">
+      <div class="toc-title">Danh mục bài viết</div>
+      <nav>
+        <ul class="toc-list">
+          <li class="toc-item"><a href="#intro" class="toc-link">I. Giới thiệu tổng quan</a></li>
+          <li class="toc-item"><a href="#architecture" class="toc-link">II. Kiến trúc tổng thể</a></li>
+          <li class="toc-item"><a href="#edge" class="toc-link">III. Edge &amp; Security Layer</a></li>
+          <li class="toc-item"><a href="#processing" class="toc-link">IV. Processing &amp; Cataloging</a></li>
+          <li class="toc-item"><a href="#event-query" class="toc-link">V. Cơ chế Event-driven Query</a></li>
+          <li class="toc-item"><a href="#analysis" class="toc-link">VI. Analysis &amp; Reporting</a></li>
+          <li class="toc-item"><a href="#report-notif" class="toc-link">VII. Report &amp; Notification</a></li>
+          <li class="toc-item"><a href="#benefits" class="toc-link">VIII. Lợi ích của hệ thống</a></li>
+          <li class="toc-item"><a href="#cleanup" class="toc-link">IX. Dọn dẹp tài nguyên</a></li>
+          <li class="toc-item"><a href="#cost-time" class="toc-link">X. Chi phí &amp; Thời gian</a></li>
+          <li class="toc-item"><a href="#conclusion" class="toc-link">XI. Kết luận</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- Intro Section -->
+      <section id="intro" class="doc-section">
+        <h2>I. Giới thiệu tổng quan hệ thống</h2>
+        <p>
+          Hệ thống được xây dựng nhằm phân tích log từ AWS WAF để phát hiện và đánh giá các hành vi tấn công web một
+          cách hiệu quả và tiết kiệm chi phí. Dữ liệu log được tập trung tại Amazon CloudWatch, sau đó được stream
+          realtime và chuyển đổi sang định dạng tối ưu (Parquet) thông qua Amazon Kinesis Data Firehose nhằm giảm tối đa
+          chi phí lưu trữ và truy vấn bằng Amazon Athena.
+        </p>
+        <div class="highlight-box">
+          <p>Hệ thống áp dụng mô hình phân tích hai lớp bảo mật thông minh:</p>
+          <ul style="margin: 10px 0 0 0; list-style: none; padding-left: 0;">
+            <li style="margin-bottom: 8px;"><strong>Lớp thứ nhất:</strong> Sử dụng Athena để lọc các request đáng nghi
+              dựa trên rule và thống kê (giảm tải lượng dữ liệu thô).</li>
+            <li><strong>Lớp thứ hai:</strong> Sử dụng Amazon Bedrock (Model Claude 3 Haiku) để phân tích nâng cao trên
+              lượng log đã lọc, giúp giảm thiểu tỷ lệ False Positive với chi phí thấp nhất.</li>
+          </ul>
+        </div>
+        <p>
+          Hệ thống hoạt động theo cơ chế Event-driven hoàn toàn tự động, loại bỏ việc quét định kỳ lãng phí, đảm bảo tối
+          ưu chi phí vận hành theo mô hình Pay-as-you-go.
+        </p>
+      </section>
+
+      <!-- Architecture Overview Details -->
+      <section id="architecture" class="doc-section">
+        <h2>II. Kiến trúc tổng thể</h2>
+        <p>
+          Hệ thống được thiết kế theo mô hình hoàn toàn Serverless và chia thành 4 lớp chức năng chuyên biệt để tối ưu
+          hóa quy trình thu thập dữ liệu và phân tích bằng AI:
+        </p>
+
+        <div class="layer-grid">
+          <div class="layer-detail-card">
+            <div class="layer-title-bar">
+              <h3 class="layer-title">1. Edge &amp; Security Layer</h3>
+              <span class="panel-layer-tag"
+                style="background: rgba(var(--accent-cyan-rgb), 0.1); color: var(--accent-cyan)">Chặn lọc &amp; Bảo vệ
+                biên</span>
+            </div>
+            <p>Tiếp nhận traffic và chặn lọc sơ bộ ở tầng biên của hạ tầng đám mây.</p>
+          </div>
+
+          <div class="layer-detail-card">
+            <div class="layer-title-bar">
+              <h3 class="layer-title">2. Processing &amp; Cataloging Layer</h3>
+              <span class="panel-layer-tag" style="background: rgba(var(--accent-rgb), 0.1); color: var(--accent)">Tối
+                ưu &amp; Lập Metadata</span>
+            </div>
+            <p>Thu thập, nén/chuyển đổi định dạng log thô, thiết lập metadata và thực hiện truy vấn tối ưu.</p>
+          </div>
+
+          <div class="layer-detail-card">
+            <div class="layer-title-bar">
+              <h3 class="layer-title">3. Analysis &amp; Reporting Layer</h3>
+              <span class="panel-layer-tag"
+                style="background: rgba(var(--accent-emerald-rgb), 0.1); color: var(--accent-emerald)">AI Thẩm định
+                &amp; Phân loại</span>
+            </div>
+            <p>Sử dụng AI để thẩm định sâu các hành vi bất thường và phân loại tấn công.</p>
+          </div>
+
+          <div class="layer-detail-card">
+            <div class="layer-title-bar">
+              <h3 class="layer-title">4. Report &amp; Notification Layer</h3>
+              <span class="panel-layer-tag">Cảnh báo &amp; Phân phối</span>
+            </div>
+            <p>Tổng hợp báo cáo định kỳ và phân phối cảnh báo trực tiếp tới quản trị viên bảo mật.</p>
+          </div>
+        </div>
+
+        <p>Các chỉ tiêu kiến trúc hướng tới:</p>
+        <ul>
+          <li><strong>Tối ưu chi phí truy vấn:</strong> Nén Parquet tự động, chia nhỏ dữ liệu theo phân vùng thời gian
+            (Partitioning).</li>
+          <li><strong>Giảm thiểu xử lý không cần thiết:</strong> Chỉ kích hoạt tầng AI khi tầng Athena phát hiện log bất
+            thường.</li>
+          <li><strong>Tăng độ chính xác thông qua AI:</strong> Giảm gánh nặng vận hành bằng khả năng đọc hiểu ngữ cảnh
+            của LLM.</li>
+        </ul>
+      </section>
+
+      <!-- Edge & Security Layer Details -->
+      <section id="edge" class="doc-section">
+        <h2>III. Edge and Security Layer</h2>
+        <p>
+          Lớp này đóng vai trò là lá chắn vòng ngoài, tiếp nhận và kiểm soát toàn bộ lưu lượng truy cập từ client đến hệ
+          thống ứng dụng:
+        </p>
+        <ul>
+          <li><strong>Amazon CloudFront:</strong> Tiếp nhận request từ người dùng, tối ưu hóa tốc độ truyền tải nội dung
+            (CDN) và giảm thiểu bề mặt tấn công trực diện vào backend.</li>
+          <li><strong>AWS WAF:</strong> Được tích hợp trực tiếp lên CloudFront để kiểm tra, phát hiện và ngăn chặn các
+            request vi phạm rule bảo mật (OWASP Top 10 như SQLi, XSS, Bad Bot, Rate Limit...).</li>
+          <li><strong>CloudWatch Logs:</strong> Toàn bộ log chi tiết của từng request (bao gồm cả các request được ALLOW
+            và BLOCK) được đẩy tập trung về Amazon CloudWatch Logs để làm giàu nguồn dữ liệu phân tích.</li>
+        </ul>
+      </section>
+
+      <!-- Processing and Cataloging Layer Details -->
+      <section id="processing" class="doc-section">
+        <h2>IV. Processing and Cataloging Layer</h2>
+        <p>
+          Lớp này chịu trách nhiệm chuẩn hóa dữ liệu đầu vào và thiết lập môi trường truy vấn hiệu năng cao:
+        </p>
+        <ul>
+          <li>
+            <strong>Thu thập và Tối ưu dữ liệu:</strong> Log từ CloudWatch Logs được stream realtime qua Subscription
+            Filter sang Amazon Kinesis Data Firehose. Tại đây, Firehose tự động thực hiện hai tác vụ tối ưu chi phí cực
+            kỳ quan trọng mà không cần code Lambda thủ công:
+            <ul style="margin: 8px 0 0 16px; list-style: circle;">
+              <li style="margin-bottom: 4px; padding-left: 8px;">Gom cụm (Buffering) và chuyển đổi định dạng từ JSON thô
+                sang Apache Parquet (định dạng cột trước giúp Athena quét rẻ hơn).</li>
+              <li style="padding-left: 8px;">Dynamic Partitioning theo định dạng thời gian
+                <code>year/month/day/hour</code> trước khi ghi xuống S3 Raw Bucket.
+              </li>
             </ul>
-        </li>
-        <li>Trả về:
-            <ul>
-                <li>Risk level</li>
-                <li>Explanation</li>
+          </li>
+          <li><strong>Catalog dữ liệu:</strong> Sử dụng AWS Glue Data Catalog để định nghĩa cấu trúc bảng (Schema) cho
+            log WAF. Hệ thống áp dụng cơ chế Partition Projection trực tiếp trên bảng Glue Data Catalog để Athena tự
+            động nhận diện các phân vùng thư mục theo thời gian trên S3.</li>
+          <li><strong>Amazon Athena:</strong> Đóng vai trò là bộ máy truy vấn phân tán, sẵn sàng bóc tách dữ liệu từ S3
+            Raw Bucket dựa trên cấu trúc được Glue Data Catalog cung cấp để lọc ra các request có mẫu hành vi đáng nghi.
+          </li>
+        </ul>
+      </section>
+
+      <!-- Event-driven Query Mechanism -->
+      <section id="event-query" class="doc-section">
+        <h2>V. Event-driven Query Mechanism</h2>
+        <p>
+          Hệ thống sử dụng cơ chế kích hoạt theo sự kiện (Event-driven) hoàn chỉnh nhằm đảm bảo tính tối ưu chi phí và
+          tự động hóa cao:
+        </p>
+        <ul>
+          <li>Ngay khi Kinesis Data Firehose ghi thành công một file log Parquet mới vào <strong>S3 Raw Bucket</strong>,
+            một sự kiện <code>s3:ObjectCreated:</code> sẽ lập tức được phát ra.</li>
+          <li>Sự kiện này tự động kích hoạt <strong>AWS Lambda query</strong>.</li>
+          <li>Hàm Lambda này sẽ bóc tách thông tin đường dẫn của file mới và gửi lệnh thực thi (API Call) tới
+            <strong>Amazon Athena</strong> để Athena chỉ quét duy nhất trên phân vùng (Partition) giờ hiện tại chứa file
+            mới đó, giúp tối thiểu hóa dung lượng dữ liệu phải scan và đẩy tốc độ xử lý lên gần như realtime.
+          </li>
+        </ul>
+      </section>
+
+      <!-- Analysis and Reporting Layer Details -->
+      <section id="analysis" class="doc-section">
+        <h2>VI. Analysis and Reporting Layer</h2>
+        <p>
+          Lớp này thực hiện phân tích chuyên sâu bằng AI đối với các dữ liệu đã qua sàng lọc từ tầng Athena:
+        </p>
+        <ul>
+          <li><strong>Lọc log nghi vấn:</strong> Kết quả từ câu lệnh truy vấn của Athena (chỉ chứa các dòng log có dấu
+            hiệu bất thường, chiếm &lt;5% tổng lượng log thô) sẽ được xuất tự động dưới dạng file nhỏ vào <strong>S3
+              Suspicious Logs</strong>.</li>
+          <li>
+            <strong>Xử lý và Gọi AI (AWS Lambda AI analyzer):</strong> Sự kiện file mới xuất hiện tại S3 Suspicious Logs
+            sẽ kích hoạt AWS Lambda AI analyzer. Hàm Lambda này đóng vai trò trung tâm xử lý:
+            <ul style="margin: 8px 0 0 16px; list-style: circle;">
+              <li style="margin-bottom: 4px; padding-left: 8px;">Trích xuất các trường dữ liệu cốt lõi (Client IP, URI,
+                Payload, User-Agent).</li>
+              <li style="padding-left: 8px;">Gửi API Request (Prompt tối giản) sang Amazon Bedrock.</li>
             </ul>
-        </li>
-    </ul>
-    
-    <h3>Decision Layer</h3>
-    <p>AWS Lambda decision-layer:</p>
-    <ul>
-        <li>Nhận kết quả từ Bedrock</li>
-        <li>Quyết định:
-            <ul>
-                <li>Alert</li>
-                <li>Lưu log</li>
-                <li>Bỏ qua</li>
-            </ul>
-        </li>
-    </ul>
-    <p>Lưu kết quả: Kết quả được lưu vào S3_AI_Report phục vụ cho việc báo cáo.</p>
+          </li>
+          <li><strong>AI Phân tích sâu (Amazon Bedrock):</strong> Sử dụng model <strong>Anthropic Claude 3
+              Haiku</strong> để phân tích cú pháp, ngữ cảnh của request đáng nghi. Bedrock phân loại chính xác đâu là
+            cuộc tấn công thực tế (True Attack) và đâu là báo động giả từ các công cụ quét tự động/chính thống (False
+            Positive), đồng thời trả về kết quả định dạng JSON gồm: <em>Risk level</em>, <em>Phân loại tấn công</em>, và
+            <em>Giải thích ngắn gọn</em>.
+          </li>
+          <li><strong>Lưu trữ kết quả:</strong> Kết quả đánh giá cuối cùng từ Bedrock được Lambda nhận lại và ghi trực
+            tiếp vào <strong>S3 AI Report</strong> làm nguồn dữ liệu báo cáo sạch.</li>
+        </ul>
+      </section>
 
-    <h2>VII. Report and Notification Layer</h2>
-    <p>AWS Lambda report-delivery:</p>
-    <ul>
-        <li>Tổng hợp báo cáo từ S3_AI_Report</li>
-    </ul>
-    <p>Amazon SNS:</p>
-    <ul>
-        <li>Gửi cảnh báo đến admin</li>
-        <li>Trigger khi: Phát hiện attack nghiêm trọng</li>
-    </ul>
+      <!-- Report and Notification Layer Details -->
+      <section id="report-notif" class="doc-section">
+        <h2>VII. Report and Notification Layer</h2>
+        <p>
+          Lớp này đảm nhiệm việc phân phối thông tin và cảnh báo trực quan tới quản trị viên:
+        </p>
+        <ul>
+          <li><strong>AWS Lambda Report delivery:</strong> Được kích hoạt theo sự kiện hoặc định kỳ để đọc các dữ liệu
+            phân tích sạch từ S3 AI Report, tổng hợp các chỉ số an ninh quan trọng.</li>
+          <li><strong>Amazon SNS:</strong> Nhận thông tin tổng hợp hoặc các tín hiệu khẩn cấp từ Lambda để thực hiện gửi
+            thông báo tự động (Email, SMS hoặc Webhook đến Slack/Teams) cho Admin.</li>
+          <li><strong>Admin:</strong> Nhận được báo cáo trực quan, chính xác về các mối đe dọa thực tế đã được AI thẩm
+            định mà không bị nhiễu bởi hàng ngàn cảnh báo giả của hệ thống.</li>
+        </ul>
+      </section>
 
-    <h2>VIII. Lợi ích của hệ thống</h2>
-    <p>Hệ thống mang lại các lợi ích:</p>
-    
-    <h3>Tối ưu chi phí</h3>
-    <ul>
-        <li>Athena chỉ tính phí theo data scan</li>
-        <li>Parquet giảm đáng kể chi phí query</li>
-        <li>AI chỉ chạy khi cần (threshold-based)</li>
-    </ul>
-    
-    <h3>Hiệu năng cao</h3>
-    <ul>
-        <li>Query nhanh hơn nhờ columnar format</li>
-        <li>Event-driven giảm latency</li>
-    </ul>
-    
-    <h3>Độ chính xác cao</h3>
-    <ul>
-        <li>Kết hợp rule-based + AI</li>
-        <li>Giảm false positive</li>
-    </ul>
-    
-    <h3>Kiến trúc serverless</h3>
-    <ul>
-        <li>Không cần quản lý server</li>
-        <li>Tự động scale</li>
-    </ul>
+      <!-- Benefits of the system -->
+      <section id="benefits" class="doc-section">
+        <h2>VIII. Lợi ích của hệ thống</h2>
+        <p>
+          Hệ thống SecOps tiên tiến này mang lại nhiều cải tiến đột phá so với các kiến trúc thu thập dữ liệu truyền
+          thống:
+        </p>
+        <ul>
+          <li><strong>Tối ưu chi phí tối đa:</strong> Kinesis Firehose tự động chuyển đổi Parquet giúp giảm 80% dung
+            lượng lưu trữ S3 và giảm 90% chi phí scan của Athena. Cơ chế Partition Projection loại bỏ hoàn toàn chi phí
+            chạy Glue Crawler.</li>
+          <li><strong>Tối ưu tầng AI:</strong> Mô hình phân tích 2 lớp giúp cắt giảm tới 95% lượng dữ liệu phải gửi lên
+            Amazon Bedrock, kết hợp với dòng model giá rẻ Claude 3 Haiku giúp chi phí AI tiệm cận mức tối thiểu.</li>
+          <li><strong>Hiệu năng cao &amp; Realtime:</strong> Thiết kế Event-driven giúp luồng dữ liệu luân chuyển ngay
+            khi phát sinh log, giảm tối đa độ trễ cảnh báo so với cơ chế chạy theo khung giờ (Cron-job).</li>
+          <li><strong>Độ chính xác vượt trội:</strong> Sự kết hợp giữa bộ lọc Rule-based (WAF + Athena SQL) tốc độ cao
+            và tầng phân tích ngữ cảnh thông minh của LLM (Bedrock) giúp triệt tiêu lỗi False Positive của hệ thống bảo
+            mật truyền thống.</li>
+          <li><strong>Kiến trúc Serverless thuần túy:</strong> Hệ thống tự động co giãn (Auto-scaling) theo lưu lượng
+            log, không mất chi phí duy trì phần cứng, không cần quản trị hạ tầng (NoOps).</li>
+        </ul>
+      </section>
 
-    <h2>IX. Dọn dẹp tài nguyên</h2>
-    
-    <h3>Xóa tài nguyên AWS Glue</h3>
-    <ul>
-        <li>Xóa các ETL jobs đã tạo cho quá trình xử lý dữ liệu</li>
-        <li>Xóa workflows và triggers liên quan đến Glue jobs</li>
-        <li>Xóa toàn bộ crawlers dùng để thu thập schema</li>
-        <li>Xóa databases và tables trong Glue Data Catalog để loại bỏ metadata</li>
-    </ul>
-    
-    <h3>Xóa dữ liệu trên S3</h3>
-    <ul>
-        <li>Xóa toàn bộ dữ liệu trong các bucket S3 bao gồm S3_rawlog và S3_AI_Report</li>
-        <li>Xóa các bucket sau khi đã đảm bảo không còn dữ liệu quan trọng</li>
-    </ul>
-    
-    <h3>Xóa tài nguyên Athena</h3>
-    <ul>
-        <li>Xóa các query đã lưu và file kết quả truy vấn trên S3</li>
-        <li>Xóa các database và table không còn sử dụng trong Athena</li>
-    </ul>
-    
-    <h3>Xóa AWS Lambda</h3>
-    <ul>
-        <li>Xóa tất cả các Lambda function đã sử dụng trong hệ thống như preprocess, decision và report</li>
-        <li>Kiểm tra và đảm bảo không còn trigger liên kết với các function đã xóa</li>
-    </ul>
-    
-    <h3>Xóa SNS</h3>
-    <ul>
-        <li>Xóa các SNS topic và toàn bộ subscription liên quan</li>
-        <li>Đảm bảo không còn gửi thông báo sau khi dọn dẹp</li>
-    </ul>
-    
-    <h3>Xóa IAM</h3>
-    <ul>
-        <li>Xóa các IAM role đã tạo cho Lambda, Firehose và Glue</li>
-        <li>Xóa các custom policy đi kèm</li>
-        <li>Kiểm tra và dọn dẹp cấu hình lưu log trên CloudWatch</li>
-    </ul>
+      <!-- Cleanup checklist (Interactive) -->
+      <section id="cleanup" class="doc-section">
+        <h2>IX. Dọn dẹp tài nguyên</h2>
+        <p>
+          Để tránh phát sinh chi phí ngoài ý muốn sau khi kết thúc thử nghiệm hoặc workshop, cần thực hiện dọn dẹp các
+          tài nguyên theo đúng trình tự sau:
+        </p>
 
-    <h2>X. Chi phí, thời gian ước tính</h2>
-    <p>Thời gian ước tính: <strong>6h - 8h</strong></p>
-    <p>Chi phí ước tính: <strong>3$ - 8$</strong></p>
+        <div class="cleanup-steps-container" style="margin-top: 24px;">
+          <div class="cleanup-group" style="margin-bottom: 32px;">
+            <h3 style="font-size: 1.15rem; color: var(--text-primary); margin: 0 0 16px 0; border-bottom: 1px solid var(--border); padding-bottom: 8px;">1. Cấu hình Log và Thu thập</h3>
+            
+            <div class="cleanup-step" style="margin-bottom: 16px; border-left: 2px solid var(--accent-cyan); padding-left: 16px;">
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">Xóa Subscription Filter trên CloudWatch Logs Group của WAF</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">Xóa filter được liên kết với Logs Group của WAF để dừng truyền dữ liệu.</p>
+            </div>
 
-    <h2>XI. Kết luận</h2>
-    <p>Hệ thống đề xuất là một giải pháp phân tích bảo mật hiện đại, tận dụng kiến trúc serverless trên AWS kết hợp với trí tuệ nhân tạo.</p>
-    
-    <p>Việc bổ sung các cơ chế:</p>
-    <ul>
-        <li>Data optimization (Parquet)</li>
-        <li>Event-driven processing</li>
-        <li>Conditional AI invocation</li>
-    </ul>
-    
-    <p>giúp hệ thống đạt được:</p>
-    <ul>
-        <li>Hiệu quả cao</li>
-        <li>Chi phí thấp</li>
-        <li>Khả năng mở rộng tốt</li>
-    </ul>
-    
-    <p>Đây là một hướng tiếp cận phù hợp cho các hệ thống bảo mật web trong môi trường cloud hiện đại.</p>
+            <div class="cleanup-step" style="margin-bottom: 16px; border-left: 2px solid var(--accent-cyan); padding-left: 16px;">
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">Xóa Amazon Kinesis Data Firehose delivery stream</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">Hủy bỏ luồng chuyển đổi logs JSON sang định dạng Parquet và ghi xuống S3.</p>
+            </div>
+          </div>
 
-    <hr style="margin-top: 40px; border: none; border-top: 1px solid #ddd;">
-    <p style="text-align: center; color: #999; font-size: 0.9em;">© 2026 AWS Security Analytics Project</p>
+          <div class="cleanup-group" style="margin-bottom: 32px;">
+            <h3 style="font-size: 1.15rem; color: var(--text-primary); margin: 0 0 16px 0; border-bottom: 1px solid var(--border); padding-bottom: 8px;">2. Catalog và Lưu trữ</h3>
+
+            <div class="cleanup-step" style="margin-bottom: 16px; border-left: 2px solid var(--accent-cyan); padding-left: 16px;">
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">Xóa database và table tương ứng trong AWS Glue Data Catalog</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">Loại bỏ cấu trúc metadata logs đã thiết lập trong Glue Data Catalog.</p>
+            </div>
+
+            <div class="cleanup-step" style="margin-bottom: 16px; border-left: 2px solid var(--accent-cyan); padding-left: 16px;">
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">Xóa toàn bộ dữ liệu bên trong và thực hiện xóa các bucket S3</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">Xóa sạch dữ liệu và gỡ bỏ các bucket: S3 Raw Bucket, S3 Suspicious Logs và S3 AI Report.</p>
+            </div>
+          </div>
+
+          <div class="cleanup-group" style="margin-bottom: 32px;">
+            <h3 style="font-size: 1.15rem; color: var(--text-primary); margin: 0 0 16px 0; border-bottom: 1px solid var(--border); padding-bottom: 8px;">3. Athena &amp; Serverless Functions</h3>
+
+            <div class="cleanup-step" style="margin-bottom: 16px; border-left: 2px solid var(--accent-cyan); padding-left: 16px;">
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">Xóa tài nguyên Athena và lịch sử truy vấn</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">Xóa lịch sử truy vấn (Query history) và xóa thư mục lưu trữ kết quả kết xuất tự động của Athena trên S3 (Athena Workgroup settings).</p>
+            </div>
+
+            <div class="cleanup-step" style="margin-bottom: 16px; border-left: 2px solid var(--accent-cyan); padding-left: 16px;">
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">Xóa các AWS Lambda Functions &amp; Triggers</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">Xóa các hàm: Query, AI Analyzer và Report Delivery. Đồng thời loại bỏ các S3 Event Notification triggers liên quan.</p>
+            </div>
+          </div>
+
+          <div class="cleanup-group" style="margin-bottom: 0;">
+            <h3 style="font-size: 1.15rem; color: var(--text-primary); margin: 0 0 16px 0; border-bottom: 1px solid var(--border); padding-bottom: 8px;">4. Thông báo &amp; Phân quyền</h3>
+
+            <div class="cleanup-step" style="margin-bottom: 16px; border-left: 2px solid var(--accent-cyan); padding-left: 16px;">
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">Xóa Amazon SNS topic và Subscriptions</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">Xóa SNS topic và hủy đăng ký nhận thông báo (Email/SMS) của quản trị viên.</p>
+            </div>
+
+            <div class="cleanup-step" style="margin-bottom: 16px; border-left: 2px solid var(--accent-cyan); padding-left: 16px;">
+              <strong style="color: var(--text-primary); font-size: 0.95rem;">Xóa các IAM Roles và Custom Policies của workshop</strong>
+              <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: var(--text-secondary);">Hủy bỏ các IAM Roles và Custom Policies đã tạo riêng cho dự án (Lambda Execution Roles, Firehose S3 Roles...).</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cost & Time Estimation Section -->
+      <section id="cost-time" class="doc-section">
+        <h2>X. Chi phí, thời gian ước tính</h2>
+        <p>
+          Bảng phân bổ các chỉ số dự án ước lượng phục vụ cho hoạt động chuẩn bị workshop hoặc chạy Lab nội bộ:
+        </p>
+
+        <div class="cost-calculator">
+          <h3>Các chỉ số tài nguyên và chi phí dự án</h3>
+          <p style="font-size: 0.9rem;">
+            Do hạ tầng hoàn toàn Serverless nên bạn chỉ bị tính phí khi có lưu lượng truy cập thực tế.
+          </p>
+
+          <div class="cost-calculator-grid">
+            <div class="cost-metric-card">
+              <div class="title">Thời gian triển khai</div>
+              <div class="value">6 - 8h</div>
+              <div class="subtitle">Bao gồm tạo tài nguyên &amp; code</div>
+            </div>
+
+            <div class="cost-metric-card green">
+              <div class="title">Chi phí thử nghiệm</div>
+              <div class="value">3$ - 8$</div>
+              <div class="subtitle">Phù hợp giới hạn Free Tier</div>
+            </div>
+
+            <div class="cost-metric-card">
+              <div class="title">Claude 3 Haiku Cost</div>
+              <div class="value">~$0.50</div>
+              <div class="subtitle">Ước tính trên 10,000 logs test</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Conclusion -->
+      <section id="conclusion" class="doc-section" style="border-bottom: none; padding-bottom: 0;">
+        <h2>XI. Kết luận</h2>
+        <p>
+          Hệ thống đề xuất là một giải pháp phân tích bảo mật hiện đại, giải quyết triệt để bài toán kinh tế và hiệu
+          năng bằng cách tận dụng tối đa thế mạnh của các dịch vụ Serverless trên AWS.
+        </p>
+        <p>
+          Việc thay thế các giải pháp ETL cồng kềnh bằng bộ ba <strong>Kinesis Firehose (Tự động nén Parquet)</strong> —
+          <strong>Athena (Sàng lọc dữ liệu)</strong> — <strong>Bedrock (Chấm điểm AI độc hại)</strong> chạy hoàn toàn
+          bằng Event-driven giúp hệ thống đạt hiệu quả bảo mật tối ưu, khả năng mở rộng không giới hạn với một mức chi
+          phí vận hành vô cùng tiết kiệm. Đây là mô hình kiến trúc chuẩn mực cho các hệ thống SecOps hiện đại trên môi
+          trường Cloud-Native.
+        </p>
+      </section>
+
+    </main>
+  </div>
+
+
+  <script src="app.js"></script>
 </body>
+
 </html>
