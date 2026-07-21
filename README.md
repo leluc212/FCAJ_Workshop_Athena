@@ -33,43 +33,6 @@ Hệ thống này giải quyết triệt để các vấn đề trên bằng mô
 
 Kiến trúc được chia thành 4 tầng chức năng chuyên biệt:
 
-```
-[ User Request ] ──► [ Amazon CloudFront ] ──► [ AWS WAF ]
-                                                   │ (WAF Logs)
-                                                   ▼
-                                        [ CloudWatch Logs Group ]
-                                                   │ (Subscription Filter)
-                                                   ▼
-                                    [ Kinesis Data Firehose ] ──(Auto Parquet & Dynamic Partition)
-                                                   │
-                                                   ▼
-                                        [ S3 Raw Bucket ] ◄──► [ AWS Glue Catalog (Partition Projection) ]
-                                                   │
-                                     (S3 ObjectCreated Event)
-                                                   │
-                                                   ▼
-                                         [ AWS Lambda Query ] ──► [ Amazon Athena ]
-                                                                        │ (Filtered Suspicious Logs <5%)
-                                                                        ▼
-                                                             [ S3 Suspicious Logs ]
-                                                                        │
-                                                          (S3 ObjectCreated Event)
-                                                                        │
-                                                                        ▼
-                                                             [ AWS Lambda AI Analyzer ] ──► [ Amazon Bedrock (Claude 3 Haiku) ]
-                                                                                                    │ (Risk Assessment JSON)
-                                                                                                    ▼
-                                                                                           [ S3 AI Report Bucket ]
-                                                                                                    │
-                                                                                       (S3 ObjectCreated Event)
-                                                                                                    │
-                                                                                                    ▼
-                                                                                           [ AWS Lambda Delivery ]
-                                                                                                    │
-                                                                                                    ▼
-                                                                                           [ Amazon SNS ] ──► (Email / Slack / Teams)
-```
-
 ### 1. Edge & Security Layer
 * **Amazon CloudFront:** Tối ưu truyền tải CDN và che giấu IP gốc của backend.
 * **AWS WAF:** Tường lửa ứng dụng web chặn lọc các mối đe dọa OWASP Top 10 (SQLi, XSS, Bad Bot, Rate Limit...).
