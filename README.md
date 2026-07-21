@@ -55,54 +55,6 @@ Kiến trúc được chia thành 4 tầng chức năng chuyên biệt:
 
 ---
 
-## 🛠️ Hướng dẫn triển khai (Deployment Guide)
-
-### Yêu cầu tiên quyết (Prerequisites)
-* Tài khoản AWS có quyền IAM Quản trị (Administrator).
-* Đã bật model **Anthropic Claude 3 Haiku** trong Amazon Bedrock console.
-
-### Các bước cài đặt nhanh:
-1. **Tạo S3 Buckets:**
-   * `s3-waf-raw-logs-xxxx` (Lưu log Parquet)
-   * `s3-waf-suspicious-logs-xxxx` (Lưu log nghi vấn từ Athena)
-   * `s3-waf-ai-reports-xxxx` (Lưu kết quả JSON từ Bedrock)
-2. **Cấu hình Kinesis Data Firehose:**
-   * Source: Direct PUT / CloudWatch Logs.
-   * Record transformation: Enable Apache Parquet conversion via AWS Glue Schema.
-   * Dynamic Partitioning: Enable with prefix `year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/hour=!{timestamp:HH}/`.
-3. **Thiết lập AWS Glue & Athena:**
-   * Tạo Glue Table định nghĩa các trường WAF log.
-   * Bật Partition Projection trong Table Parameters.
-4. **Deploy AWS Lambda Functions & S3 Triggers:**
-   * `Lambda-Query-Athena`: Trigger từ `S3 Raw Bucket`.
-   * `Lambda-AI-Analyzer`: Trigger từ `S3 Suspicious Logs Bucket`.
-   * `Lambda-Report-Delivery`: Trigger từ `S3 AI Report Bucket`.
-5. **Cấu hình Amazon SNS:**
-   * Tạo SNS Topic và subscribe Email/Webhook của bạn để nhận cảnh báo.
-
----
-
-## 🧹 Quy trình dọn dẹp tài nguyên (Cleanup Checklist)
-
-Để tránh phát sinh chi phí sau khi thử nghiệm hoặc làm Workshop, hãy dọn dẹp tài nguyên theo trình tự sau:
-
-- [ ] **1. Log & Ingestion:** Xóa Subscription Filter trên CloudWatch Logs Group & xóa Kinesis Firehose Delivery Stream.
-- [ ] **2. Catalog & Storage:** Xóa Database/Table trên AWS Glue Data Catalog & Empty / Delete 3 S3 Buckets.
-- [ ] **3. Compute & Analytics:** Xóa Query History / Workgroup trên Athena & Xóa 3 Lambda Functions kèm S3 Triggers.
-- [ ] **4. Notification & IAM:** Xóa Amazon SNS Topic/Subscriptions & Xóa các IAM Roles/Policies liên quan.
-
----
-
 ## 📊 Giao diện tài liệu Workshop cục bộ (Interactive Web App)
 
-Dự án có đi kèm một giao diện Dashboard / Tài liệu học tập tương tác (HTML/CSS/JS):
-* **Xem sơ đồ kiến trúc tương tác (Interactive Architecture Explorer)**
-* **Bảng tính chi phí & thời gian ước tính**
-* **Checklist dọn dẹp tài nguyên tích hợp lưu trạng thái (LocalStorage)**
-
 Mở file `index.html` trên trình duyệt để trải nghiệm giao diện.
-
----
-
-## 📝 Giấy phép (License)
-Dự án được phát hành theo giấy phép [MIT License](LICENSE).
